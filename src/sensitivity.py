@@ -1,4 +1,4 @@
-"""Runner analizy wrażliwości dla 7 scenariuszy oraz tabela summary.csv."""
+"""Runner analizy wrażliwości dla 7 scenariuszy oraz tabele summary.csv i facility_summary.csv."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from .data_loader import DEFAULT_DATA_DIR
+from .sensitivity_plots import generate_all_plots
 from .solver import DEFAULT_OUTPUT_DIR, solve
 
 
@@ -45,21 +46,52 @@ def load_scenario_config(
     return ordered_df
 
 
+def _require_output_file(file_path: Path, scenario_id: str) -> None:
+    """Sprawdza istnienie wymaganego pliku wynikowego solvera."""
+    if not file_path.exists():
+        raise FileNotFoundError(
+            f"Brak pliku wynikowego '{file_path}' dla scenariusza '{scenario_id}'. "
+            f"Uruchom najpierw solver (bez flagi --skip-solve)."
+        )
+
+
+def _load_facilities_csv(scenario_dir: Path, scenario_id: str) -> pd.DataFrame:
+    """Wczytuje i waliduje plik facilities.csv dla pojedynczego scenariusza."""
+    facilities_path = scenario_dir / "facilities.csv"
+    _require_output_file(facilities_path, scenario_id)
+
+    facilities_df = pd.read_csv(facilities_path)
+    required_cols = {"facility_id", "is_open"}
+    missing = required_cols - set(facilities_df.columns)
+    if missing:
+        raise ValueError(
+            f"Brak kolumn {sorted(missing)} w {facilities_path} dla scenariusza '{scenario_id}'."
+        )
+
+    if facilities_df["facility_id"].duplicated().any():
+        dups = facilities_df.loc[facilities_df["facility_id"].duplicated(), "facility_id"].tolist()
+        raise ValueError(
+            f"Powtórzone facility_id w {facilities_path} dla scenariusza '{scenario_id}': {dups[:5]}."
+        )
+
+    if not facilities_df["is_open"].isin([0, 1]).all():
+        raise ValueError(
+            f"Kolumna is_open w {facilities_path} zawiera wartości spoza {{0, 1}}."
+        )
+
+    return facilities_df
+
+
 def _load_scenario_outputs(
     scenario_dir: Path,
     scenario_id: str,
 ) -> tuple[pd.Series, pd.DataFrame, pd.DataFrame]:
     """Wczytuje pliki metrics.csv, facilities.csv oraz flows.csv dla pojedynczego scenariusza."""
     metrics_path = scenario_dir / "metrics.csv"
-    facilities_path = scenario_dir / "facilities.csv"
     flows_path = scenario_dir / "flows.csv"
 
-    for fp in (metrics_path, facilities_path, flows_path):
-        if not fp.exists():
-            raise FileNotFoundError(
-                f"Brak pliku wynikowego '{fp}' dla scenariusza '{scenario_id}'. "
-                f"Uruchom najpierw solver (bez flagi --skip-solve)."
-            )
+    _require_output_file(metrics_path, scenario_id)
+    _require_output_file(flows_path, scenario_id)
 
     metrics_df = pd.read_csv(metrics_path)
     if len(metrics_df) != 1:
@@ -67,7 +99,7 @@ def _load_scenario_outputs(
             f"Oczekiwano dokładnie 1 wiersza w {metrics_path}, a wczytano {len(metrics_df)}."
         )
 
-    facilities_df = pd.read_csv(facilities_path)
+    facilities_df = _load_facilities_csv(scenario_dir, scenario_id)
     flows_df = pd.read_csv(flows_path)
     return metrics_df.iloc[0], facilities_df, flows_df
 
@@ -187,15 +219,54 @@ def build_summary_table(
     return pd.DataFrame(rows)
 
 
+def build_facility_summary_table(
+    scenario_config: pd.DataFrame,
+    output_dir: str | Path = DEFAULT_OUTPUT_DIR,
+) -> pd.DataFrame:
+    """Buduje macierz otwarcia magazynów (0/1) oraz zlicza, w ilu scenariuszach każdy jest otwarty."""
+    out_path = Path(output_dir)
+    scenario_ids = [str(s) for s in scenario_config["scenario_id"]]
+    if not scenario_ids:
+        raise ValueError("Konfiguracja scenariuszy jest pusta.")
+
+    per_scenario: dict[str, pd.Series] = {}
+    reference_ids: set[str] | None = None
+
+    for sc_id in scenario_ids:
+        facilities_df = _load_facilities_csv(out_path / sc_id, sc_id)
+        current_ids = set(facilities_df["facility_id"].astype(str))
+        if reference_ids is None:
+            reference_ids = current_ids
+        elif current_ids != reference_ids:
+            raise ValueError(
+                f"Zbiór facility_id w scenariuszu '{sc_id}' różni się od scenariusza '{scenario_ids[0]}'."
+            )
+
+        per_scenario[sc_id] = (
+            facilities_df.assign(facility_id=facilities_df["facility_id"].astype(str))
+            .set_index("facility_id")["is_open"]
+            .astype(int)
+        )
+
+    facility_df = pd.DataFrame(per_scenario).sort_index()
+    facility_df = facility_df[scenario_ids]
+    facility_df["open_scenarios_count"] = facility_df[scenario_ids].sum(axis=1).astype(int)
+    facility_df["open_scenarios_share"] = facility_df["open_scenarios_count"] / len(scenario_ids)
+    facility_df = facility_df.reset_index().rename(columns={"index": "facility_id"})
+    return facility_df
+
+
 def run_sensitivity_analysis(
     data_dir: str | Path = DEFAULT_DATA_DIR,
     output_dir: str | Path = DEFAULT_OUTPUT_DIR,
     skip_solve: bool = False,
+    generate_plots: bool = True,
+    plots_dir: str | Path | None = None,
     mip_rel_gap: float = 1e-6,
     disp: bool = False,
     verbose: bool = True,
 ) -> dict[str, object]:
-    """Uruchamia solve() dla wszystkich scenariuszy i zapisuje tabelę zbiorczą `summary.csv`."""
+    """Uruchamia solve() dla wszystkich scenariuszy, zapisuje CSV i generuje wykresy."""
     data_path = Path(data_dir)
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -226,13 +297,38 @@ def run_sensitivity_analysis(
     summary_path = out_path / "summary.csv"
     summary_df.to_csv(summary_path, index=False, float_format="%.6f")
 
+    facility_summary_df = build_facility_summary_table(
+        scenario_config=scenario_config,
+        output_dir=out_path,
+    )
+    facility_summary_path = out_path / "facility_summary.csv"
+    facility_summary_df.to_csv(facility_summary_path, index=False, float_format="%.6f")
+
+    plot_files: dict[str, Path] = {}
+    if generate_plots:
+        target_plots_dir = Path(plots_dir) if plots_dir is not None else out_path / "plots"
+        plot_files = generate_all_plots(
+            summary_df=summary_df,
+            facility_summary_df=facility_summary_df,
+            plots_dir=target_plots_dir,
+        )
+
     return {
         "summary_df": summary_df,
         "summary_file": summary_path,
+        "facility_summary_df": facility_summary_df,
+        "facility_summary_file": facility_summary_path,
+        "plot_files": plot_files,
     }
 
 
-def _print_summary_report(summary_df: pd.DataFrame, summary_path: Path) -> None:
+def _print_summary_report(
+    summary_df: pd.DataFrame,
+    summary_path: Path,
+    facility_summary_df: pd.DataFrame,
+    facility_summary_path: Path,
+    plot_files: dict[str, Path],
+) -> None:
     """Wypisuje czytelne podsumowanie wyników analizy wrażliwości w konsoli."""
     print("\n=== Podsumowanie analizy wrażliwości (wszystkie 7 scenariuszy) ===")
     header = (
@@ -251,12 +347,31 @@ def _print_summary_report(summary_df: pd.DataFrame, summary_path: Path) -> None:
             f"{row.mean_open_utilization_pct:6.1f}% | "
             f"{row.n_customers_changed_primary:7d}"
         )
-    print(f"\nZapisano podsumowanie do: {summary_path}")
+
+    n_scenarios = len(summary_df)
+    counts_dist = (
+        facility_summary_df["open_scenarios_count"]
+        .value_counts()
+        .reindex(range(n_scenarios, -1, -1), fill_value=0)
+    )
+    print("\n=== Częstość otwierania magazynów (50 lokalizacji) ===")
+    dist_parts = [f"{k}/{n_scenarios}: {int(v)}" for k, v in counts_dist.items() if v > 0]
+    print("  Liczba magazynów otwartych w k scenariuszach -> " + " | ".join(dist_parts))
+
+    print(f"\nZapisano podsumowanie scenariuszy do: {summary_path}")
+    print(f"Zapisano podsumowanie magazynów do:   {facility_summary_path}")
+    if plot_files:
+        print("Zapisano wykresy:")
+        for key, path in plot_files.items():
+            print(f"  - {key}: {path}")
 
 
 def _cli() -> None:
     parser = argparse.ArgumentParser(
-        description="Uruchamia pełną analizę wrażliwości (7 scenariuszy) i zapisuje results/summary.csv."
+        description=(
+            "Uruchamia pełną analizę wrażliwości (7 scenariuszy), zapisuje "
+            "results/summary.csv, results/facility_summary.csv oraz wykresy PNG."
+        )
     )
     parser.add_argument(
         "--data-dir",
@@ -273,7 +388,12 @@ def _cli() -> None:
     parser.add_argument(
         "--skip-solve",
         action="store_true",
-        help="Pomija wywołanie solvera i przelicza summary.csv z istniejących plików wynikowych.",
+        help="Pomija wywołanie solvera i przelicza raporty oraz wykresy z istniejących plików.",
+    )
+    parser.add_argument(
+        "--no-plots",
+        action="store_true",
+        help="Pomija generowanie wykresów PNG w results/plots/.",
     )
     args = parser.parse_args()
 
@@ -281,10 +401,14 @@ def _cli() -> None:
         data_dir=args.data_dir,
         output_dir=args.output_dir,
         skip_solve=args.skip_solve,
+        generate_plots=not args.no_plots,
     )
     _print_summary_report(
         summary_df=result["summary_df"],  # type: ignore[arg-type]
         summary_path=Path(str(result["summary_file"])),
+        facility_summary_df=result["facility_summary_df"],  # type: ignore[arg-type]
+        facility_summary_path=Path(str(result["facility_summary_file"])),
+        plot_files=result["plot_files"],  # type: ignore[arg-type]
     )
 
 
