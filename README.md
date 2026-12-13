@@ -47,3 +47,39 @@ Dla każdego rozwiązanego scenariusza w katalogu `results/<scenario_id>/` zapis
    - `cost_per_unit` ($c_{ij}$), `transport_cost` ($c_{ij} \cdot \text{flow}_{ij}$)
    - `is_primary` (`1` dla głównego magazynu obsługującego największą część popytu klienta, `0` dla pozostałych)
 3. `metrics.csv` — jednowierszowe podsumowanie scenariusza (`total_cost`, `fixed_cost`, `transport_cost`, `n_open_facilities`, `mean_open_utilization`, `total_demand`, `total_capacity`, `open_capacity`, `mip_gap`, `solve_time_sec`).
+
+## Moduł analizy wrażliwości (Student B)
+
+Pełne obliczenia dla wszystkich 7 scenariuszy (`base`, `capacity75`, `capacity125`, `fixed80`, `fixed120`, `demand110`, `demand120`), wyliczenie metryk względem bazy oraz generowanie wykresów można odtworzyć jednym poleceniem:
+
+```bash
+python -m src.sensitivity
+```
+
+Przydatne flagi pomocnicze:
+- `--skip-solve` — pomija ponowne uruchamianie solvera i przelicza tabele oraz wykresy z istniejących plików w `results/<scenario_id>/`,
+- `--no-plots` — zapisuje wyłącznie pliki CSV bez generowania wykresów PNG.
+
+Wywołanie z poziomu kodu Pythona:
+
+```python
+from src import run_sensitivity_analysis
+
+result = run_sensitivity_analysis()
+```
+
+### Pliki wyjściowe generowane przez analizę wrażliwości
+
+1. `results/summary.csv` — zbiorcza tabela porównawcza 7 scenariuszy względem `base`:
+   - koszt całkowity (`total_cost`), koszt stały (`fixed_cost`), koszt transportu (`transport_cost`) i ich udziały `%`,
+   - zmiana kosztu względem bazy w `%` (`cost_change_pct`),
+   - liczba otwartych magazynów (`n_open_facilities`) i średnie wykorzystanie pojemności (`mean_open_utilization`),
+   - część wspólna otwartych magazynów z bazą (`n_common_open_with_base`, `common_open_share_vs_scenario`, `common_open_share_vs_base`),
+   - liczba i odsetek klientów, którzy zmienili główny magazyn względem bazy (`n_customers_changed_primary`, `pct_customers_changed_primary`).
+2. `results/facility_summary.csv` — macierz decyzji otwarcia (`0/1`) dla wszystkich 50 magazynów kandydackich we wszystkich 7 scenariuszach wraz z liczbą otwarć (`open_scenarios_count` w zakresie `0..7`) i udziałem (`open_scenarios_share`).
+3. `results/plots/` — cztery wykresy PNG (`dpi=200`):
+   - `cost_breakdown.png` — słupki skumulowane kosztu stałego i transportu dla scenariuszy,
+   - `open_facilities_count.png` — liczba otwartych magazynów w każdym scenariuszu,
+   - `cost_change_pct.png` — względna zmiana kosztu całkowitego w `%` względem `base`,
+   - `facility_scenario_matrix.png` — kolorowa tabela `magazyn × scenariusz` z częstością otwarć.
+
