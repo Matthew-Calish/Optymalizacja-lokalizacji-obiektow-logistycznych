@@ -1,0 +1,2 @@
+scenario_id,status,total_cost,fixed_cost,transport_cost,n_open_facilities,mean_open_utilization,total_demand,total_capacity,open_capacity,mip_gap,solve_time_sec
+demand110,Optimal,6102616.290821,3398200.000000,2704416.290821,40,0.998544,79662.550000,97767.900000,79801.400000,0.000000,25.395108
