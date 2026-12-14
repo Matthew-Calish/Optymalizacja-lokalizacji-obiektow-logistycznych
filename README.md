@@ -83,3 +83,49 @@ result = run_sensitivity_analysis()
    - `cost_change_pct.png` — względna zmiana kosztu całkowitego w `%` względem `base`,
    - `facility_scenario_matrix.png` — kolorowa tabela `magazyn × scenariusz` z częstością otwarć.
 
+## Moduł danych, walidacji i mapy (Student C)
+
+### 1. Eksploracja danych (`src.eda`)
+
+Podsumowuje liczbę klientów i magazynów, sumę popytu i pojemności we wszystkich 7 scenariuszach (pokazując m.in. ciasny bilans scenariusza `capacity75`), generuje histogramy popytu i kosztów stałych oraz wykres rozrzutu położeń:
+
+```bash
+python -m src.eda
+```
+
+Wyniki zapisywane są do:
+- `results/eda_summary.csv` — tabela metryk danych wejściowych dla 7 scenariuszy,
+- `results/plots/eda_demand_vs_capacity.png` — porównanie łącznego popytu i pojemności w scenariuszach,
+- `results/plots/eda_histograms.png` — histogramy popytu klientów i kosztów stałych magazynów,
+- `results/plots/eda_locations_scatter.png` — wykres rozrzutu klientów i magazynów kandydackich.
+
+### 2. Walidator wyników (`src.validator`)
+
+Niezależnie weryfikuje wyniki każdego scenariusza na podstawie surowych danych i plików w `results/<scenario_id>/`:
+- czy każdy klient otrzymał dokładnie swój popyt (`sum(flow) == demand`),
+- czy żaden magazyn nie przekroczył swojej pojemności,
+- czy towar wyjeżdża wyłącznie z otwartych magazynów (`is_open == 1`),
+- czy koszt całkowity (stały + transportowy) przeliczony od zera zgadza się z `metrics.csv`.
+
+```bash
+python -m src.validator
+```
+
+Zapisuje raport zbiorczy do `results/validation_report.csv` (zwraca kod wyjścia `1` w przypadku błędu).
+
+### 3. Interaktywna mapa (`src.map_viz`)
+
+Generuje samodzielny plik `results/map.html` (Leaflet z automatycznym trybem offline Canvas):
+
+```bash
+python -m src.map_viz
+```
+
+Funkcje mapy:
+- magazyny jako kółka (otwarte w kolorze własnym, zamknięte na szaro, rozmiar proporcjonalny do pojemności),
+- klienci w kolorze głównego magazynu, który ich obsługuje,
+- przełączalne linie klient → magazyn oraz podświetlenie magazynów otwartych/zamkniętych względem `base`,
+- przełącznik wszystkich 7 scenariuszy,
+- panel szczegółów po kliknięciu magazynu (koszt stały, pojemność, obciążenie, wykorzystanie).
+
+
