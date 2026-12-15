@@ -1,4 +1,4 @@
-"""Walidator wyników optymalizacji (Student C): niezależna weryfikacja ograniczeń i kosztów."""
+"""Walidator wyników optymalizacji: niezależna weryfikacja ograniczeń i kosztów."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class ScenarioValidationResult:
     errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, object]:
-        """Konwertuje wynik walidacji do płaskiego słownika (np. pod zapis CSV)."""
+        """Konwertuje wynik walidacji do płaskiego słownika."""
         data = asdict(self)
         data["failed_customers"] = ";".join(self.failed_customers)
         data["failed_facilities_capacity"] = ";".join(self.failed_facilities_capacity)

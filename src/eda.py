@@ -1,4 +1,4 @@
-"""Eksploracja danych wejściowych (Student C): podsumowanie scenariuszy, histogramy i rozrzut."""
+"""Eksploracja danych wejściowych: podsumowanie scenariuszy, histogramy i rozrzut."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Testy Kroku 6 (Student C): eksploracja danych (EDA), walidator wyników oraz interaktywna mapa."""
+"""Eksploracja danych (EDA), walidator wyników oraz interaktywna mapa."""
 
 from __future__ import annotations
 
@@ -196,4 +196,4 @@ if __name__ == "__main__":
     test_eda_summary_and_plots()
     test_validator_on_all_scenarios_and_mutations()
     test_interactive_map_contract()
-    print("\nWszystkie testy Kroku 6 (Student C) zakończone sukcesem!")
+    print("\nWszystkie testy zakończone sukcesem!")

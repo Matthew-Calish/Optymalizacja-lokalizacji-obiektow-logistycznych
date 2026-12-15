@@ -1,4 +1,4 @@
-"""Krok 4 i 5 (Student B): Wykresy analizy wrażliwości dla 7 scenariuszy."""
+"""Wykresy analizy wrażliwości dla 7 scenariuszy."""
 
 from __future__ import annotations
 

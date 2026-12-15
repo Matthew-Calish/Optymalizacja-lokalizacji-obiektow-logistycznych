@@ -8,7 +8,7 @@ Projekt opracowujący optymalne rozmieszczenie magazynów w warunkach ograniczon
 python -m pip install -r requirements.txt
 ```
 
-## Moduł modelu i solvera (Student A)
+## Moduł modelu i solvera
 
 Główny interfejs projektu znajduje się w pakiecie `src`:
 
@@ -30,7 +30,7 @@ python -m src base
 
 ### Pliki wyjściowe zapisywane przez `solve(scenario_id)`
 
-Dla każdego rozwiązanego scenariusza w katalogu `results/<scenario_id>/` zapisywane są trzy pliki CSV (kontrakt dla Studenta B i Studenta C):
+Dla każdego rozwiązanego scenariusza w katalogu `results/<scenario_id>/` zapisywane są trzy pliki CSV:
 
 1. `facilities.csv` — wszystkie 50 magazynów kandydackich:
    - `scenario_id`, `facility_id`, `x`, `y`
@@ -48,7 +48,7 @@ Dla każdego rozwiązanego scenariusza w katalogu `results/<scenario_id>/` zapis
    - `is_primary` (`1` dla głównego magazynu obsługującego największą część popytu klienta, `0` dla pozostałych)
 3. `metrics.csv` — jednowierszowe podsumowanie scenariusza (`total_cost`, `fixed_cost`, `transport_cost`, `n_open_facilities`, `mean_open_utilization`, `total_demand`, `total_capacity`, `open_capacity`, `mip_gap`, `solve_time_sec`).
 
-## Moduł analizy wrażliwości (Student B)
+## Moduł analizy wrażliwości
 
 Pełne obliczenia dla wszystkich 7 scenariuszy (`base`, `capacity75`, `capacity125`, `fixed80`, `fixed120`, `demand110`, `demand120`), wyliczenie metryk względem bazy oraz generowanie wykresów można odtworzyć jednym poleceniem:
 
@@ -83,7 +83,7 @@ result = run_sensitivity_analysis()
    - `cost_change_pct.png` — względna zmiana kosztu całkowitego w `%` względem `base`,
    - `facility_scenario_matrix.png` — kolorowa tabela `magazyn × scenariusz` z częstością otwarć.
 
-## Moduł danych, walidacji i mapy (Student C)
+## Moduł danych, walidacji i mapy
 
 ### 1. Eksploracja danych (`src.eda`)
 

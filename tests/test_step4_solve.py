@@ -32,7 +32,7 @@ def test_solve_and_saved_csv_contract() -> None:
     metrics_df = pd.read_csv(metrics_path)
     inst = load_instance("base")
 
-    # Sprawdzenie schematu kolumn dla Studenta B i Studenta C
+    # Sprawdzenie schematu kolumn
     expected_fac_cols = {
         "scenario_id",
         "facility_id",
@@ -61,7 +61,7 @@ def test_solve_and_saved_csv_contract() -> None:
     assert len(fac_df) == 50
     assert len(metrics_df) == 1
 
-    # Niezależne przeliczenie warunków walidatora Studenta C prosto z plików CSV
+    # Niezależne przeliczenie warunków walidatora prosto z plików CSV
     # 1. Suma flow == popyt każdego klienta
     flow_per_cust = (
         flows_df.groupby("customer_id")["flow"]

@@ -1,4 +1,4 @@
-"""Krok 4 (Student A): Publiczna funkcja solve(scenario_id) oraz zapis plików wynikowych."""
+"""Publiczna funkcja solve(scenario_id) oraz zapis plików wynikowych."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def solve(
     mip_rel_gap: float = 1e-6,
     disp: bool = False,
 ) -> dict[str, object]:
-    """Główny punkt wejścia projektu (używany przez Studenta A, B i C).
+    """Główny punkt wejścia projektu.
 
     1. Wczytuje i waliduje dane scenariusza `scenario_id` (load_instance).
     2. Rozwiązuje pełny model MILP lokalizacji magazynów (solve_instance).
@@ -129,7 +129,7 @@ def _cli() -> None:
         "scenario_id",
         nargs="?",
         default="base",
-        help="Identyfikator scenariusza (np. base, capacity75, demand120). Domyślnie: base.",
+        help="Identyfikator scenariusza. Domyślnie: base.",
     )
     parser.add_argument(
         "--output-dir",

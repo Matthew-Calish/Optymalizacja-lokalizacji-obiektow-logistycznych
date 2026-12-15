@@ -1,4 +1,4 @@
-"""Test Kroku 5 (Student B): weryfikacja analizy wrażliwości, tabel zbiorczych i wykresów."""
+"""Weryfikacja analizy wrażliwości, tabel zbiorczych i wykresów."""
 
 from __future__ import annotations
 
@@ -161,4 +161,4 @@ def test_plots_contract_and_regeneration() -> None:
 if __name__ == "__main__":
     test_summary_and_facility_tables_contract()
     test_plots_contract_and_regeneration()
-    print("\nWszystkie testy Kroku 5 (Student B) zakończone sukcesem!")
+    print("\nWszystkie testy zakończone sukcesem!")

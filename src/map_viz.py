@@ -1,4 +1,4 @@
-"""Interaktywna mapa wyników lokalizacji magazynów (Student C): generowanie results/map.html."""
+"""Interaktywna mapa wyników lokalizacji magazynów: generowanie results/map.html."""
 
 from __future__ import annotations
 
